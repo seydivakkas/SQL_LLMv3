@@ -11,7 +11,7 @@ SAMPLES = {
         JOIN musteriler m ON m.id = s.musteri_id
         GROUP BY m.sehir ORDER BY ciro DESC, m.sehir LIMIT 5""",
     'Kategori bazında satış dağılımı (oran olarak) nedir?': """
-        SELECT kategori, SUM(tutar) / NULLIF(SUM(SUM(tutar)) OVER (), 0) AS oran
+        SELECT kategori, ROUND(100.0 * SUM(tutar) / NULLIF(SUM(SUM(tutar)) OVER (), 0), 2) AS oran
         FROM satislar GROUP BY kategori ORDER BY oran DESC""",
 }
 
