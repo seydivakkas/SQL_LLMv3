@@ -3,7 +3,10 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from uuid import UUID
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException
+
+from backend.api.auth import Auth, CONNECTION
+from backend.sql_agent.demo import DemoProvider
 
 from backend.analytics.chart_recommender import ChartRecommender
 from backend.api.routes.query import (
@@ -20,9 +23,11 @@ from backend.sql_agent.llm_provider import OpenAICompatibleProvider
 
 def create_app() -> FastAPI:
     settings = Settings()
+    auth = Auth()
 
     async def resolve_dsn(_connection_id: UUID) -> str:
-        # Üretimde workspace/repository üzerinden şifreli DSN çözülür
+        if _connection_id != CONNECTION:
+            raise HTTPException(403, "Bağlantı yetkisi yok.")
         return settings.default_pg_dsn
 
     @asynccontextmanager
@@ -35,7 +40,7 @@ def create_app() -> FastAPI:
                 cache_ttl_seconds=settings.schema_cache_ttl_seconds,
             ),
             catalog=InMemorySemanticCatalog(),
-            llm=OpenAICompatibleProvider(
+            llm=DemoProvider() if auth.demo_sql else OpenAICompatibleProvider(
                 base_url=settings.llm_base_url,
                 model=settings.llm_model,
                 api_key=settings.llm_api_key,
@@ -54,7 +59,7 @@ def create_app() -> FastAPI:
         version="0.1.0",
         lifespan=lifespan,
     )
-    app.include_router(query_router)
+    app.include_router(query_router, dependencies=[Depends(auth.authenticate)])
 
     @app.get("/health")
     async def health() -> dict[str, str]:

@@ -9,6 +9,7 @@ description = "TRSQL v3 Clean Core — Kurumsal Türkçe Text-to-SQL & Analitik 
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+  "PyJWT>=2.10,<3",
   "fastapi>=0.115,<1",
   "uvicorn[standard]>=0.30",
   "pydantic>=2.7,<3",
